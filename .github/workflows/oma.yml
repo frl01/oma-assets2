@@ -31,8 +31,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release create assets --title "oma-assets" --latest --notes "mathlib4 source + deps bundle" || true
-          gh release upload assets src-part-* --clobber
+          gh release create assets -R frl01/oma-assets2 --title "oma-assets" --latest --notes "mathlib4 source + deps bundle" || true
+          gh release upload assets src-part-* -R frl01/oma-assets2 --clobber
   cache:
     runs-on: ubuntu-latest
     steps:
@@ -67,5 +67,5 @@ jobs:
         run: |
           set -e
           cd mathlib4
-          gh release create assets --title "oma-assets" --latest --notes "mathlib4 source + deps bundle" || true
-          gh release upload assets cache-part-* --clobber
+          gh release create assets -R frl01/oma-assets2 --title "oma-assets" --latest --notes "mathlib4 source + deps bundle" || true
+          gh release upload assets cache-part-* -R frl01/oma-assets2 --clobber
