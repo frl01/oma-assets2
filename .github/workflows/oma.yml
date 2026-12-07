@@ -11,13 +11,18 @@ jobs:
         run: |
           set -e
           git clone --depth 1 --single-branch https://github.com/leanprover-community/mathlib4.git
-          for d in batteries aesop Qq proofwidgets importGraph LeanSearchClient plausible; do
-            git clone --depth 1 https://github.com/leanprover-community/$d.git $d || true
-          done
+          git clone --depth 1 https://github.com/leanprover-community/batteries.git batteries || true
+          git clone --depth 1 https://github.com/leanprover-community/aesop.git aesop || true
+          git clone --depth 1 https://github.com/leanprover-community/quote4.git Qq || true
+          git clone --depth 1 https://github.com/leanprover-community/ProofWidgets4.git proofwidgets || true
+          git clone --depth 1 https://github.com/leanprover-community/import-graph.git importGraph || true
+          git clone --depth 1 https://github.com/leanprover-community/LeanSearchClient.git LeanSearchClient || true
+          git clone --depth 1 https://github.com/leanprover-community/plausible.git plausible || true
+          git clone --depth 1 https://github.com/leanprover/lean4-cli.git lean4-cli || true
       - name: Pack sources
         run: |
           set -e
-          tar --exclude='*/\.git' -czf oma-src.tar.gz mathlib4 batteries aesop Qq proofwidgets importGraph LeanSearchClient plausible
+          tar --exclude='*/\.git' -czf oma-src.tar.gz mathlib4 batteries aesop Qq proofwidgets importGraph LeanSearchClient plausible lean4-cli
           ls -lh oma-src.tar.gz
           split -b 190m oma-src.tar.gz src-part-
           ls -lh src-part-*
