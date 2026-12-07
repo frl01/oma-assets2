@@ -1,0 +1,30 @@
+name: oma-assets
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone mathlib and deps
+        run: |
+          set -e
+          git clone --depth 1 --single-branch https://github.com/leanprover-community/mathlib4.git
+          for d in batteries aesop Qq proofwidgets importGraph LeanSearchClient plausible; do
+            git clone --depth 1 https://github.com/leanprover-community/$d.git $d || true
+          done
+      - name: Pack sources
+        run: |
+          set -e
+          tar --exclude='*/\.git' -czf oma-src.tar.gz mathlib4 batteries aesop Qq proofwidgets importGraph LeanSearchClient plausible
+          ls -lh oma-src.tar.gz
+          split -b 190m oma-src.tar.gz src-part-
+          ls -lh src-part-*
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release create assets --title "oma-assets" --latest --notes "mathlib4 source + deps bundle" || true
+          gh release upload assets src-part-* --clobber
