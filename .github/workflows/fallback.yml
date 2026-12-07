@@ -1,0 +1,50 @@
+name: fallback
+on:
+  workflow_dispatch:
+
+jobs:
+  fallback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Install elan
+        run: |
+          curl -sSf https://elan.lean-lang.org/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Clone mathlib (full)
+        run: git clone https://github.com/leanprover-community/mathlib4.git
+      - name: Find cached rev (toolchain must match v4.37.0-rc2)
+        run: |
+          cd mathlib4
+          elan toolchain install "$(cat lean-toolchain)"
+          for n in 0 100 200 400 800 1600 3200 6400; do
+            git checkout "HEAD~$n" 2>/dev/null || continue
+            rev=$(git rev-parse --short HEAD)
+            echo "=== trying HEAD~$n @ $rev ==="
+            lake update >/dev/null 2>&1 || true
+            timeout 300 lake exe cache get >/dev/null 2>&1 || true
+            cnt=$(find .lake/build -name '*.olean' 2>/dev/null | wc -l)
+            tc=$(cat lean-toolchain)
+            echo "toolchain=$tc olean count=$cnt"
+            if [ "$cnt" -gt 5000 ] && [ "$tc" = "leanprover/lean4:v4.37.0-rc2" ]; then
+              echo "FOUND at HEAD~$n rev=$rev"
+              echo "$rev" > ../found-rev.txt
+              break
+            fi
+          done
+          [ -f ../found-rev.txt ] || { echo NO_CACHE_FOUND; exit 1; }
+      - name: Pack
+        run: |
+          cd mathlib4
+          tar -czf oma-olean.tar.gz .lake/build .lake/packages
+          tar -czf oma-src2.tar.gz $(git ls-files '*.lean' 'lakefile.lean' 'lean-toolchain' 'lake-manifest.json' '*.toml')
+          split -b 190m oma-olean.tar.gz olean-part-
+          ls -lh olean-part-* oma-src2.tar.gz
+          cp ../found-rev.txt ./found-rev.txt
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd mathlib4
+          gh release upload assets olean-part-* oma-src2.tar.gz found-rev.txt -R frl01/oma-assets2 --clobber
