@@ -28,3 +28,39 @@ jobs:
           set -e
           gh release create assets --title "oma-assets" --latest --notes "mathlib4 source + deps bundle" || true
           gh release upload assets src-part-* --clobber
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install elan and toolchain
+        run: |
+          set -e
+          curl -sSf https://elan.lean-lang.org/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Clone mathlib
+        run: |
+          set -e
+          git clone --depth 1 --single-branch https://github.com/leanprover-community/mathlib4.git
+      - name: Toolchain and deps
+        run: |
+          set -e
+          cd mathlib4
+          elan toolchain install $(cat lean-toolchain)
+          lake update
+          lake exe cache get
+      - name: Pack olean cache
+        run: |
+          set -e
+          cd mathlib4
+          tar -czf oma-cache.tar.gz .lake/build .lake/packages
+          ls -lh oma-cache.tar.gz
+          split -b 190m oma-cache.tar.gz cache-part-
+          ls -lh cache-part-*
+      - name: Publish cache assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          cd mathlib4
+          gh release create assets --title "oma-assets" --latest --notes "mathlib4 source + deps bundle" || true
+          gh release upload assets cache-part-* --clobber
